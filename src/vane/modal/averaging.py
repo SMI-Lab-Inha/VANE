@@ -25,10 +25,14 @@ building blocks for treating that mean exactly and for auditing it.
   tests this from the averaged model alone: the averaged azimuth eigenvalue plus its
   second-order sideband correction (:func:`sideband_correction`) must vanish.
 * **Azimuth treatments.** :func:`delete_azimuth_state`, or equivalently
-  :func:`zero_azimuth_column`, is the recommended reference treatment. The mean of the
-  orbit tangent over a revolution is exactly the azimuth unit vector, because every
-  other component is the time derivative of a periodic function, so the neutral
-  direction of the averaged model is the azimuth state alone. :func:`pin_azimuth`
+  :func:`zero_azimuth_column`, is the recommended reference treatment, on empirical
+  grounds. The mean of the orbit tangent over a revolution is exactly the azimuth unit
+  vector, but that does not make the mean azimuth column zero: the orbit identity
+  fixes the mean of :math:`\mathbf A(\psi)\boldsymbol\xi(\psi)`, which also holds
+  the products of the harmonics of the matrix and of the tangent. Deletion drops this
+  consistent part of the column together with any inconsistency of the delivered
+  column; where it was compared with a nonlinear simulation, the consistent part was
+  negligible (see :doc:`/user_guide/azimuth_averaging`). :func:`pin_azimuth`
   replaces each sample by
   :math:`\mathbf A(\psi)(\mathbf I-\boldsymbol\xi\mathbf e_{\mathrm{az}}^T)`, which
   makes :math:`\boldsymbol\xi` an exact null vector of every sample and, when

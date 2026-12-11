@@ -166,11 +166,14 @@ Two treatments remove it:
   :func:`~vane.modal.averaging.delete_azimuth_state`, or equivalently **zeroing the
   azimuth column**, :func:`~vane.modal.averaging.zero_azimuth_column`, whose
   eigenvalues are those of the deleted model plus an exact zero. This is the usual
-  Campbell practice. On a periodic orbit the time derivative of the orbit (the orbit
+  Campbell practice, and the recommendation rests on the comparison below rather than
+  on periodicity alone. On a periodic orbit the time derivative of the orbit (the orbit
   tangent) solves the linearized equations, and its mean over a revolution is exactly
-  the azimuth unit vector, because every other component is the derivative of a
-  periodic function. The neutral direction of the averaged model is therefore the
-  azimuth state alone.
+  the azimuth unit vector. This does not make the azimuth column of the mean zero: the
+  orbit identity fixes the mean of
+  :math:`\mathbf A(\psi)\boldsymbol\xi(\psi)`, which also holds the products of the
+  harmonics of the matrix and of the tangent. Deletion drops that consistent part of
+  the column together with any inconsistency of the delivered column.
 * **Tangent pinning**, :func:`~vane.modal.averaging.pin_azimuth` with the tangent of
   the dense reference mean, :func:`~vane.modal.averaging.azimuth_tangent`:
   :math:`\mathbf A'(\psi)=\mathbf A(\psi)(\mathbf I-\boldsymbol\xi\mathbf e_{\mathrm{az}}^T)`.
@@ -181,13 +184,18 @@ Two treatments remove it:
   eigenvalues, so it is a diagnostic: pinning coarse sub-grids with the dense tangent
   attributes their errors to the azimuth state.
 
-The two differ when the delivered azimuth column is inconsistent with the orbit. The
-IEA 15-MW semi-submersible at 10 m/s was linearized at 36 azimuths over one revolution
-of its own settled orbit (constant generator torque, no trim). The operating-point
-state derivatives written in each ``.lin`` file give the orbit tangent, and about 99 %
-of the mean azimuth column was inconsistent with it. The surge damping ratio of the
-deleted model was within 0.07 percentage points of a nonlinear free decay of the same
-model, and that of the pinned model, equal to its Floquet exponent, 0.32 points below.
+The two give different reference eigenvalues whenever the mean azimuth column is not
+zero. The IEA 15-MW semi-submersible at 10 m/s was linearized at 36 azimuths over one
+revolution of its own settled orbit (constant generator torque, no trim). The
+operating-point state derivatives written in each ``.lin`` file give the orbit
+tangent, and about 99 % of the mean azimuth column was inconsistent with it. Replacing
+the column by its orbit-consistent part moved the surge damping ratio by less than
+0.01 percentage points from that of the deleted model, so the consistent part was
+negligible there. The surge damping ratio of the deleted model was within 0.07 points
+of a nonlinear free decay of the same model, and that of the pinned model, equal to
+its Floquet exponent, 0.32 points below. For another turbine or controller the
+consistent part need not be negligible; when the delivered column is consistent with
+the orbit, pinning keeps the exact reference spectrum and deletion approximates it.
 
 .. code-block:: python
 

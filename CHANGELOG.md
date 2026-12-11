@@ -13,12 +13,13 @@ All notable changes to VANE are recorded in this file. The format follows
 - Deleting the rotor-azimuth state (`delete_azimuth_state`, or equivalently
   `zero_azimuth_column`) is now the recommended treatment of the averaged reference
   model, and tangent pinning (`pin_azimuth`) is documented as a diagnostic that
-  attributes the errors of coarse sub-grids to the azimuth state. On a periodic orbit
-  the mean of the orbit tangent is exactly the azimuth unit vector. In a linearization
-  of the IEA 15-MW semi-submersible taken on its own settled orbit, the deleted model
-  matched the surge damping ratio of a nonlinear free decay to 0.07 percentage points,
-  against 0.32 points for the pinned model. The user guide, tutorial, limitations
-  page, README and docstrings are updated; no function's behaviour changes.
+  attributes the errors of coarse sub-grids to the azimuth state. The recommendation
+  is empirical. In a linearization of the IEA 15-MW semi-submersible taken on its own
+  settled orbit, about 99 % of the delivered mean azimuth column was inconsistent with
+  the orbit, and the deleted model matched the surge damping ratio of a nonlinear free
+  decay to 0.07 percentage points, against 0.32 points for the pinned model. The user
+  guide, tutorial, limitations page, README and docstrings are updated; no function's
+  behaviour changes.
 
 ### Documentation
 
