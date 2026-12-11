@@ -58,8 +58,8 @@ class TestVersionAgreement:
         assert _search(relative, pattern) == vane.__version__
 
     def test_release_is_0_1_1_and_stable(self) -> None:
-        """The release is 0.1.2 and is classified as production/stable."""
-        assert vane.__version__ == "0.1.2"
+        """The release is 0.1.3 and is classified as production/stable."""
+        assert vane.__version__ == "0.1.3"
         status = _search(
             "pyproject.toml", r'"Development Status :: (?P<version>[^"]+)"'
         )

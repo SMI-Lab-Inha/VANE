@@ -8,6 +8,8 @@ All notable changes to VANE are recorded in this file. The format follows
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-11
+
 ### Added
 
 - `remove_azimuth_state` returns an MBC result without the rotor-azimuth position
@@ -129,7 +131,8 @@ Initial public release.
   `examples/` (synthetic inputs, except the OpenFAST sweep), the theory, the API
   reference and contract, and the validation record.
 
-[Unreleased]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/SMI-Lab-Inha/VANE/releases/tag/v0.1.0
