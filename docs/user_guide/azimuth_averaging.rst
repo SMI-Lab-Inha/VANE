@@ -217,6 +217,22 @@ The tangent must come from a dense grid at the same operating point: the neutral
 direction of a coarse mean is itself contaminated by aliasing, and a warning is issued
 below 18 azimuths.
 
+For the modal and state-space path, apply the deletion to the whole MBC result with
+:func:`~vane.modal.averaging.remove_azimuth_state`. It removes the azimuth row and
+column of ``A``, its row of ``B`` and its column of ``C`` (also from any retained
+per-azimuth matrices), and moves the rotor-speed state to the first-order block, so
+the result goes unchanged to :func:`~vane.modal.eigensolver.modes_from_mbc`, the mode
+identifier and :func:`~vane.sysid.state_space.state_space_from_mbc`:
+
+.. code-block:: python
+
+   from vane.io.mbc_transform import mbc3_transform
+   from vane.modal.averaging import remove_azimuth_state
+   from vane.modal.eigensolver import modes_from_mbc
+
+   mbc = remove_azimuth_state(mbc3_transform(lin_files))
+   solution = modes_from_mbc(mbc)
+
 
 5. Estimate the error of each branch
 ------------------------------------

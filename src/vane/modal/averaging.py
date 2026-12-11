@@ -32,7 +32,9 @@ building blocks for treating that mean exactly and for auditing it.
   the products of the harmonics of the matrix and of the tangent. Deletion drops this
   consistent part of the column together with any inconsistency of the delivered
   column; where it was compared with a nonlinear simulation, the consistent part was
-  negligible (see :doc:`/user_guide/azimuth_averaging`). :func:`pin_azimuth`
+  negligible (see :doc:`/user_guide/azimuth_averaging`).
+  :func:`remove_azimuth_state` applies the deletion to a whole MBC result.
+  :func:`pin_azimuth`
   replaces each sample by
   :math:`\mathbf A(\psi)(\mathbf I-\boldsymbol\xi\mathbf e_{\mathrm{az}}^T)`, which
   makes :math:`\boldsymbol\xi` an exact null vector of every sample and, when
@@ -51,7 +53,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -60,9 +62,11 @@ from scipy.linalg import eig
 from vane.config.dof_map import DofCategory, classify_dof
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     import numpy.typing as npt
+
+    from vane.io.mbc_transform import MBCResult
 
 __all__ = [
     "AzimuthConsistency",
@@ -81,6 +85,7 @@ __all__ = [
     "interval_weights",
     "locate_azimuth_state",
     "pin_azimuth",
+    "remove_azimuth_state",
     "sideband_correction",
     "subgrid_weights",
     "tower_passage_decay",
@@ -1120,6 +1125,111 @@ def delete_azimuth_state(
     position = _position(azimuth, stack.shape[-1])
     keep = np.setdiff1d(np.arange(stack.shape[-1]), [position])
     return np.asarray(stack[..., keep[:, None], keep[None, :]], dtype=np.float64)
+
+
+def remove_azimuth_state(result: MBCResult) -> MBCResult:
+    """Return an MBC result without the rotor-azimuth position state.
+
+    The azimuth row and column of ``A``, its row of ``B`` and its column of ``C`` are
+    removed from the averaged matrices and from every retained per-azimuth matrix.
+    The rotor-speed state, whose position partner is gone, moves to the end of the
+    first-order block, so the result keeps a valid ``[q2, q2dot, q1]`` layout
+    (``ndof2`` one smaller, ``ndof1`` one larger) and can be passed unchanged to
+    :func:`~vane.modal.eigensolver.modes_from_mbc`,
+    :func:`~vane.sysid.state_space.state_space_from_mbc` and the mode identifier.
+
+    Parameters
+    ----------
+    result : MBCResult
+        An MBC-transformed result (``performed_transformation`` true) whose states
+        include the ElastoDyn generator-azimuth DOF (``DOF_GeAz``) and its rate.
+
+    Returns
+    -------
+    MBCResult
+        A new result; the input is not modified. Inputs, outputs, ``D`` and the
+        operating points are unchanged.
+
+    Raises
+    ------
+    ValueError
+        If the transform was not performed (the state order is then native, not
+        ``[q2, q2dot, q1]``), if there is not exactly one azimuth position state, or if
+        its rate is not the paired velocity of the second-order block.
+
+    Notes
+    -----
+    The eigenvalues of the result are those of :func:`delete_azimuth_state` applied
+    to ``result.avg_a``, the treatment recommended in
+    :doc:`/user_guide/azimuth_averaging` for the averaged reference model. Removing
+    the ``C`` column drops the dependence of the outputs on the azimuth position, so
+    the transfer function equals that of the original model with the azimuth columns
+    of ``A`` and ``C`` set to zero.
+    """
+    if not result.performed_transformation:
+        msg = (
+            "remove_azimuth_state needs an MBC-transformed result; without the "
+            "transform the states are in native order, not [q2, q2dot, q1]"
+        )
+        raise ValueError(msg)
+    ndof2, ndof1 = result.ndof2, result.ndof1
+    n_states = 2 * ndof2 + ndof1
+    if len(result.state_descriptions) != n_states:
+        msg = (
+            f"{len(result.state_descriptions)} state descriptions do not match "
+            f"ndof2={ndof2}, ndof1={ndof1}"
+        )
+        raise ValueError(msg)
+    states = locate_azimuth_state(result.state_descriptions, ndof2=ndof2)
+    position = states.position
+    if not 0 <= position < ndof2 or states.speed != position + ndof2:
+        msg = (
+            f"the azimuth state {position} and its rate {states.speed} are not a "
+            f"displacement/velocity pair of the second-order block (ndof2={ndof2})"
+        )
+        raise ValueError(msg)
+    speed = position + ndof2
+    order = np.array(
+        [i for i in range(ndof2) if i != position]
+        + [i for i in range(ndof2, 2 * ndof2) if i != speed]
+        + list(range(2 * ndof2, n_states))
+        + [speed],
+        dtype=np.intp,
+    )
+
+    def _a(matrix: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        return np.asarray(matrix[np.ix_(order, order)], dtype=np.float64)
+
+    def _b(matrix: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        return np.asarray(matrix[order, :], dtype=np.float64)
+
+    def _c(matrix: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        return np.asarray(matrix[:, order], dtype=np.float64)
+
+    def _stack(
+        stack: list[npt.NDArray[np.float64]] | None,
+        pick: Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]],
+    ) -> list[npt.NDArray[np.float64]] | None:
+        return None if stack is None else [pick(matrix) for matrix in stack]
+
+    coordinates = result.mbc_coordinates
+    return replace(
+        result,
+        avg_a=None if result.avg_a is None else _a(result.avg_a),
+        avg_b=None if result.avg_b is None else _b(result.avg_b),
+        avg_c=None if result.avg_c is None else _c(result.avg_c),
+        state_descriptions=[result.state_descriptions[i] for i in order],
+        ndof2=ndof2 - 1,
+        ndof1=ndof1 + 1,
+        mbc_coordinates=(
+            [coordinates[i] for i in order]
+            if len(coordinates) == n_states
+            else list(coordinates)
+        ),
+        per_azimuth_a=_stack(result.per_azimuth_a, _a),
+        per_azimuth_b=_stack(result.per_azimuth_b, _b),
+        per_azimuth_c=_stack(result.per_azimuth_c, _c),
+    )
 
 
 # --------------------------------------------------------------------------------------

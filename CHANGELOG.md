@@ -8,6 +8,16 @@ All notable changes to VANE are recorded in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `remove_azimuth_state` returns an MBC result without the rotor-azimuth position
+  state: the azimuth row and column of `A`, its row of `B` and its column of `C` are
+  removed from the averaged and the retained per-azimuth matrices, and the
+  rotor-speed state moves to the first-order block. The result goes unchanged to
+  `modes_from_mbc`, the mode identifier and `state_space_from_mbc`, so the
+  recommended treatment of the averaged reference model now applies to the whole
+  modal and state-space path. Its eigenvalues are those of `delete_azimuth_state`.
+
 ## [0.1.2] - 2026-12-11
 
 ### Changed
