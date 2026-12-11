@@ -8,6 +8,13 @@ All notable changes to VANE are recorded in this file. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- The article describing VANE's azimuth-averaging methods, Seo (2026), *Journal of
+  Marine Science and Engineering* 14(21), 1990, https://doi.org/10.3390/jmse14211990,
+  is the preferred citation in `CITATION.cff`, and is cited in the README, the
+  How to cite page, the theory references and the azimuth-averaging pages.
+
 ## [0.1.1] - 2026-10-16
 
 ### Fixed

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 cff-version: 1.2.0
 message: >-
-  If you use VANE in academic work, please cite this software entry with the
-  version you used.
+  If you use VANE in academic work, please cite the article below and this
+  software entry with the version you used.
 title: "VANE: Visualization and Automated Natural-frequency Extraction"
 type: software
 abstract: >-
@@ -36,3 +36,19 @@ keywords:
   - multi-blade coordinate transform
   - Floquet analysis
   - state space
+preferred-citation:
+  type: article
+  title: "Influence of Azimuth Averaging on the Linearised Modal Analysis of Floating Offshore Wind Turbines"
+  authors:
+    - family-names: Seo
+      given-names: Jae Hoon
+      affiliation: "Department of Naval Architecture and Ocean Engineering, Inha University, Incheon, Republic of Korea"
+      orcid: "https://orcid.org/0000-0003-1047-2119"
+  journal: "Journal of Marine Science and Engineering"
+  volume: 14
+  issue: 21
+  start: 1990
+  year: 2026
+  month: 10
+  doi: "10.3390/jmse14211990"
+  url: "https://doi.org/10.3390/jmse14211990"

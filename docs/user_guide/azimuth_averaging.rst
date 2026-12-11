@@ -13,6 +13,8 @@ term per branch from the averaged model and the harmonic content of the samples,
 periodic (Floquet) solution, and report them in the same units: the relative change of
 the damped frequency :math:`|\operatorname{Im}\lambda|` and of the damping ratio
 :math:`\zeta=-\operatorname{Re}\lambda/|\lambda|`, in percent of the reference value.
+The three terms, the rotor-azimuth mechanism, pinning and the azimuth-count rule are
+measured on two floating reference turbines in [Seo2026]_.
 
 .. contents:: On this page
    :local:

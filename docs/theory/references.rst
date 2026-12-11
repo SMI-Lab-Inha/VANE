@@ -56,6 +56,9 @@ statement of it that VANE follows.
    https://doi.org/10.2514/3.3166
 .. [Rugh2000] Rugh, W. J., & Shamma, J. S. (2000). Research on gain scheduling.
    *Automatica*, 36(10), 1401–1425. https://doi.org/10.1016/S0005-1098(00)00058-3
+.. [Seo2026] Seo, J. H. (2026). Influence of azimuth averaging on the linearised modal
+   analysis of floating offshore wind turbines. *Journal of Marine Science and
+   Engineering*, 14(21), 1990. https://doi.org/10.3390/jmse14211990
 .. [Skjoldan2009] Skjoldan, P. F., & Hansen, M. H. (2009). On the similarity of the
    Coleman and Lyapunov–Floquet transformations for modal analysis of bladed rotor
    structures. *Journal of Sound and Vibration*, 327(3–5), 424–439.

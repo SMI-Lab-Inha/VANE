@@ -250,7 +250,9 @@ harmonic that aliases is
    h_{\text{alias}} = \operatorname{lcm}(N, B)
 
 (:func:`~vane.modal.averaging_error_estimate.first_alias_order`). A count :math:`N` that
-is not a multiple of :math:`B` moves the first alias from :math:`N` to :math:`BN`.
+is not a multiple of :math:`B` moves the first alias from :math:`N` to :math:`BN`; the
+rule and its confirmation on full-order floating-turbine linearizations are given in
+[Seo2026]_.
 :func:`vane.modal.alias_free_azimuth_count` returns the smallest :math:`N` with
 :math:`\operatorname{lcm}(N, B)` above a given harmonic order, and
 :func:`vane.modal.azimuth_count_table` predicts the error of each uniform count from

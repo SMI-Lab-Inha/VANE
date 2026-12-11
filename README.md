@@ -137,9 +137,15 @@ The package structure is described in the [architecture overview](ARCHITECTURE.m
 
 ## Citing
 
-If you use VANE in academic work, please cite the software release you used
-(VANE 0.1.1). The [citation file](CITATION.cff) holds the citation metadata (GitHub
-**Cite this repository**); BibTeX is on the manual's
+If you use VANE in academic work, please cite the article that describes its
+azimuth-averaging methods and the software release you used (VANE 0.1.1):
+
+> Seo, J. H. (2026). Influence of Azimuth Averaging on the Linearised Modal Analysis
+> of Floating Offshore Wind Turbines. *Journal of Marine Science and Engineering*,
+> 14(21), 1990. https://doi.org/10.3390/jmse14211990
+
+The [citation file](CITATION.cff) holds the citation metadata (GitHub
+**Cite this repository**); BibTeX for both is on the manual's
 [How to cite](https://vane.readthedocs.io/en/latest/user_guide/citing.html) page.
 
 ## Contributing and support
