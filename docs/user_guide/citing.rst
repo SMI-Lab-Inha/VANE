@@ -29,7 +29,7 @@ shows it under **Cite this repository**.
    @software{seo_vane_2026,
      author    = {Seo, Jae Hoon},
      title     = {{VANE}: Visualization and Automated Natural-frequency Extraction},
-     version   = {0.1.1},
+     version   = {0.1.2},
      year      = {2026},
      url       = {https://github.com/SMI-Lab-Inha/VANE},
      license   = {Apache-2.0}
