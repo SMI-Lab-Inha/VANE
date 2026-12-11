@@ -44,7 +44,7 @@ API is made only with a new major version and is recorded in the
 | Mode identification and tracking | Eigensolution with conjugate-pair handling and condition numbers, participation factors, physical labels with confidence and ambiguity flags, collective, regressive and progressive blade whirl, heavily damped modes, MAC and MACXP, tracking across operating points, branch review of crossings and veerings |
 | Campbell diagrams | Tracked frequency and damping lines on a rotor-speed or wind-speed axis, `nP` excitation lines, damping-weighted resonance crossings, CSV, JSON, `.xlsx` and `.mat` tables, provenance-tracked studies with a self-contained HTML report, a command-line interface |
 | Mode-shape visualization | Static participation plots, 3-D and full-system animations, VTK export; publication-quality figures with single- and double-column size presets and vector export |
-| Floquet and averaging error | Floquet and Hill analysis of the periodic system, azimuth-direction consistency test and pinning, per-branch sampling, quadrature and periodicity error estimates, the `lcm(N, B)` aliasing rule, azimuth-count design and a commensurate time step |
+| Floquet and averaging error | Floquet and Hill analysis of the periodic system, azimuth-direction consistency test, azimuth-state deletion and pinning, per-branch sampling, quadrature and periodicity error estimates, the `lcm(N, B)` aliasing rule, azimuth-count design and a commensurate time step |
 | State-space and LPV export | Full and reduced (modal, balanced) state-space models, quantities of interest, discretization, process and measurement noise, Kalman-filter models and a filter, LPV model families across operating points, pickle-free save and reload |
 
 ## Installation

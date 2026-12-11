@@ -14,7 +14,9 @@ periodic (Floquet) solution, and report them in the same units: the relative cha
 the damped frequency :math:`|\operatorname{Im}\lambda|` and of the damping ratio
 :math:`\zeta=-\operatorname{Re}\lambda/|\lambda|`, in percent of the reference value.
 The three terms, the rotor-azimuth mechanism, pinning and the azimuth-count rule are
-measured on two floating reference turbines in [Seo2026]_.
+measured on two floating reference turbines in [Seo2026]_. That article recommends
+pinning the azimuth direction for the reference; a later comparison with a nonlinear
+free decay favours deleting the azimuth state (section 4 below).
 
 .. contents:: On this page
    :local:
@@ -158,27 +160,48 @@ pendulum (``pendulum_frequency``) that can merge with a platform branch.
 -------------------------------
 
 The near-Jordan azimuth/speed pair is what makes coarse grids fail non-perturbatively.
-Three treatments remove it:
+Two treatments remove it:
 
-* **Tangent pinning** (recommended), :func:`~vane.modal.averaging.pin_azimuth` with the
-  tangent of the dense reference mean, :func:`~vane.modal.averaging.azimuth_tangent`:
+* **Deleting the azimuth state** (recommended),
+  :func:`~vane.modal.averaging.delete_azimuth_state`, or equivalently **zeroing the
+  azimuth column**, :func:`~vane.modal.averaging.zero_azimuth_column`, whose
+  eigenvalues are those of the deleted model plus an exact zero. This is the usual
+  Campbell practice. On a periodic orbit the time derivative of the orbit (the orbit
+  tangent) solves the linearized equations, and its mean over a revolution is exactly
+  the azimuth unit vector, because every other component is the derivative of a
+  periodic function. The neutral direction of the averaged model is therefore the
+  azimuth state alone.
+* **Tangent pinning**, :func:`~vane.modal.averaging.pin_azimuth` with the tangent of
+  the dense reference mean, :func:`~vane.modal.averaging.azimuth_tangent`:
   :math:`\mathbf A'(\psi)=\mathbf A(\psi)(\mathbf I-\boldsymbol\xi\mathbf e_{\mathrm{az}}^T)`.
   Every sample then has :math:`\boldsymbol\xi` as an exact null vector, so every
   sub-grid mean has an exact zero eigenvalue, the periodic model an exact unit
-  multiplier, and every other reference eigenvalue is unchanged (Brauer's theorem).
-* **Zeroing the azimuth column**, :func:`~vane.modal.averaging.zero_azimuth_column`, or
-  equivalently **deleting the azimuth state**,
-  :func:`~vane.modal.averaging.delete_azimuth_state` (the usual Campbell practice).
-  They remove the sampling sensitivity too, but **they bias the reference**: the mean of
-  the azimuth column is physical (the rotation of the gravity-sagged rotor, cancelled
-  by the cyclic blade coupling), and on stored floating-turbine linearizations its
-  removal moved platform damping by up to 7 % of its value.
+  multiplier, and every other eigenvalue of the dense mean is unchanged (Brauer's
+  theorem). It keeps whatever the delivered azimuth column contributes to those
+  eigenvalues, so it is a diagnostic: pinning coarse sub-grids with the dense tangent
+  attributes their errors to the azimuth state.
+
+The two differ when the delivered azimuth column is inconsistent with the orbit. The
+IEA 15-MW semi-submersible at 10 m/s was linearized at 36 azimuths over one revolution
+of its own settled orbit (constant generator torque, no trim). The operating-point
+state derivatives written in each ``.lin`` file give the orbit tangent, and about 99 %
+of the mean azimuth column was inconsistent with it. The surge damping ratio of the
+deleted model was within 0.07 percentage points of a nonlinear free decay of the same
+model, and that of the pinned model, equal to its Floquet exponent, 0.32 points below.
 
 .. code-block:: python
 
-   from vane.modal.averaging import azimuth_mean, azimuth_tangent, pin_azimuth
+   from vane.modal.averaging import (
+       azimuth_mean,
+       azimuth_tangent,
+       delete_azimuth_state,
+       pin_azimuth,
+   )
 
    reference = azimuth_mean(azimuths, samples)
+   deleted = delete_azimuth_state(reference, azimuth)  # the reference model
+
+   # Diagnostic: pin coarse sub-grids with the tangent of the dense mean.
    tangent = azimuth_tangent(reference, azimuth, n_samples=len(azimuths))
    pinned = pin_azimuth(samples, tangent, azimuth)
 
@@ -324,8 +347,8 @@ azimuths (the **resolved** error) and gives two clearly separated recommendation
   observe, **not a bound**: on the 90 linearizations above it was exceeded at 13 and
   18 azimuths on the semi-submersible and was up to 30 times conservative on the spar.
 
-Evaluate the table on a pinned or neutralised model, since first-order extrapolation
-is not valid with the delivered azimuth column.
+Evaluate the table with the azimuth column zeroed or pinned, since first-order
+extrapolation is not valid with the delivered azimuth column.
 :func:`~vane.modal.averaging_error_estimate.commensurate_time_step` suggests a time step,
 never larger than the requested one, that puts each target azimuth on a whole number of
 steps, so the delivered grid is uniform when the rotor runs at its trimmed speed.
@@ -334,7 +357,7 @@ Excluding the linearization azimuths near tower passage is not a remedy for aver
 error. The true average over the revolution includes tower passage, and dropping those
 samples biases the mean. The recommended practice is an azimuth count that is not a
 multiple of the blade number, the interval-weighted mean on the delivered grid, and
-pinning the azimuth direction in a dense average.
+deleting the azimuth state of the averaged model.
 
 
 Limits

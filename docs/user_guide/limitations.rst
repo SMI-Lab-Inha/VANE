@@ -36,7 +36,7 @@ Excluding the linearization azimuths near tower passage is not a remedy for aver
 error. The true average over the revolution includes tower passage, so dropping those
 samples biases the average rather than correcting it. The recommended practice is an
 azimuth count that is not a multiple of the blade number, the interval-weighted mean on
-the delivered grid, and pinning the azimuth direction in a dense average (see
+the delivered grid, and deleting the azimuth state of the averaged model (see
 :doc:`azimuth_averaging`).
 
 Mode tracking

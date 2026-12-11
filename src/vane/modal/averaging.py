@@ -24,16 +24,19 @@ building blocks for treating that mean exactly and for auditing it.
   equations, so one Floquet exponent is exactly zero. :func:`azimuth_consistency`
   tests this from the averaged model alone: the averaged azimuth eigenvalue plus its
   second-order sideband correction (:func:`sideband_correction`) must vanish.
-* **Azimuth treatments.** :func:`pin_azimuth` replaces each sample by
+* **Azimuth treatments.** :func:`delete_azimuth_state`, or equivalently
+  :func:`zero_azimuth_column`, is the recommended reference treatment. The mean of the
+  orbit tangent over a revolution is exactly the azimuth unit vector, because every
+  other component is the time derivative of a periodic function, so the neutral
+  direction of the averaged model is the azimuth state alone. :func:`pin_azimuth`
+  replaces each sample by
   :math:`\mathbf A(\psi)(\mathbf I-\boldsymbol\xi\mathbf e_{\mathrm{az}}^T)`, which
-  makes the tangent :math:`\boldsymbol\xi` an exact null vector of every sample and,
-  when :math:`\boldsymbol\xi` is the right eigenvector of the reference mean
-  (:func:`azimuth_tangent`), leaves every other reference eigenvalue unchanged. The
-  simpler :func:`zero_azimuth_column` and :func:`delete_azimuth_state` are kept for
-  comparison; they also remove the zero-eigenvalue artefact but **bias the reference**,
-  because the mean of the azimuth column is physical (the rotation of the
-  gravity-sagged rotor, cancelled in an exact linearization by the cyclic blade
-  coupling).
+  makes :math:`\boldsymbol\xi` an exact null vector of every sample and, when
+  :math:`\boldsymbol\xi` is the right eigenvector of the reference mean
+  (:func:`azimuth_tangent`), leaves every other reference eigenvalue unchanged. It
+  therefore also keeps whatever the delivered azimuth column contributes to those
+  eigenvalues, including its inconsistency with the orbit; use it as a diagnostic that
+  attributes the errors of coarse sub-grids to the azimuth state.
 
 The per-branch error budget built on these pieces is in
 :mod:`vane.modal.averaging_error_estimate`. Everything here is pure NumPy/SciPy and
@@ -968,7 +971,7 @@ def pin_azimuth(
     tangent: npt.ArrayLike,
     azimuth: AzimuthStates | int,
 ) -> npt.NDArray[np.float64]:
-    r"""Apply tangent-pinned averaging to one matrix or a stack of samples.
+    r"""Pin the azimuth direction of one matrix or a stack of samples.
 
     Each matrix is replaced by
     :math:`\mathbf A'=\mathbf A(\mathbf I-\boldsymbol\xi\mathbf e_{\mathrm{az}}^T)`.
@@ -1004,6 +1007,11 @@ def pin_azimuth(
     reference mean with eigenvalue :math:`\lambda_{\mathrm{az}}`, the pinned mean is
     :math:`\bar{\mathbf A}-\lambda_{\mathrm{az}}\boldsymbol\xi\mathbf e_{\mathrm{az}}^T`
     and, by Brauer's theorem, keeps every other reference eigenvalue unchanged.
+
+    Because the other eigenvalues are kept, so is any error that the delivered azimuth
+    column puts into them. Pinning coarse sub-grids with the tangent of a dense grid
+    attributes their sampling errors to the azimuth state; for the reference itself
+    use :func:`delete_azimuth_state`.
     """
     stack = np.asarray(matrices, dtype=np.float64)
     single = stack.ndim == 2
@@ -1033,7 +1041,7 @@ def pin_azimuth(
 def zero_azimuth_column(
     matrices: npt.ArrayLike, azimuth: AzimuthStates | int
 ) -> npt.NDArray[np.float64]:
-    r"""Zero the rotor-azimuth column (naive neutralisation, kept for comparison).
+    r"""Zero the rotor-azimuth column (the eigenvalues of azimuth-state deletion).
 
     Parameters
     ----------
@@ -1054,13 +1062,13 @@ def zero_azimuth_column(
 
     Notes
     -----
-    This is :func:`pin_azimuth` with :math:`\boldsymbol\xi=\mathbf e_{\mathrm{az}}`.
-    It restores an exact zero eigenvalue and the perturbative regime of the sampling
-    error, but :math:`\mathbf e_{\mathrm{az}}` is not an eigenvector of the mean, so
-    it **changes the reference spectrum**: the mean of the azimuth column carries the
-    rotation of the steady cyclic blade deflection, which is physical. On archived
-    floating-turbine linearizations it moved platform damping by up to 7 % of its
-    value. Prefer :func:`pin_azimuth` with :func:`azimuth_tangent` of a dense grid.
+    This is :func:`pin_azimuth` with :math:`\boldsymbol\xi=\mathbf e_{\mathrm{az}}`,
+    the mean of the orbit tangent over a revolution. It restores an exact zero
+    eigenvalue and the perturbative regime of the sampling error, and its other
+    eigenvalues are those of :func:`delete_azimuth_state`. It changes the spectrum of
+    the delivered mean, whose azimuth column is in general not consistent with the
+    orbit; see :doc:`/user_guide/azimuth_averaging` for a comparison with a nonlinear
+    free decay.
     """
     stack = np.array(matrices, dtype=np.float64)
     if stack.ndim not in (2, 3) or stack.shape[-1] != stack.shape[-2]:
@@ -1097,10 +1105,9 @@ def delete_azimuth_state(
     Notes
     -----
     This is the conventional Campbell practice of dropping the zero-frequency
-    generator mode. Its eigenvalues (and Floquet multipliers) are exactly those of
-    :func:`zero_azimuth_column` without the zero, because a zero column makes the
-    matrix block-triangular. It therefore **biases the reference** in the same way;
-    see :func:`zero_azimuth_column`.
+    generator mode, and the recommended reference treatment. Its eigenvalues (and
+    Floquet multipliers) are exactly those of :func:`zero_azimuth_column` without the
+    zero, because a zero column makes the matrix block-triangular.
     """
     stack = np.asarray(matrices, dtype=np.float64)
     if stack.ndim not in (2, 3) or stack.shape[-1] != stack.shape[-2]:

@@ -138,7 +138,11 @@ the periodic orbit. :func:`~vane.modal.averaging.pin_azimuth` modifies every sam
 that this direction is an exact null vector. Every average of the pinned samples then
 has an exact zero eigenvalue, and all the other eigenvalues of the reference are
 unchanged. The pinned 9-azimuth mean gives the platform mode at
-:math:`-0.00965 \pm 0.30077j`, close to the reference.
+:math:`-0.00965 \pm 0.30077j`, close to the reference. Pinning here shows that the
+error of the coarse mean comes from the azimuth state; for the reference model of a
+real linearization, delete the azimuth state
+(:func:`~vane.modal.averaging.delete_azimuth_state`), as explained in
+:doc:`../user_guide/azimuth_averaging`.
 
 **4. The error of each azimuth count.**
 :func:`~vane.modal.averaging_error_estimate.azimuth_count_table` evaluates the exact
