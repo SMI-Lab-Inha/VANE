@@ -63,6 +63,7 @@ def _matrices() -> tuple[npt.NDArray[np.float64], ...]:
     a[10, 10] = -3.0
     a[10, 0] = 0.1  # the radiation state is driven by the tower displacement
     b = np.arange(1.0, _N + 1.0).reshape(_N, 1)
+    b[0:5, :] = 0.0  # displacement rows are kinematic: no input feed-through
     c = np.arange(1.0, 2 * _N + 1.0).reshape(2, _N)
     d = np.array([[0.5], [0.25]])
     return a, b, c, d

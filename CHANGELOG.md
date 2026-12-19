@@ -8,6 +8,22 @@ All notable changes to VANE are recorded in this file. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The MBC transform now checks each state pair labelled displacement/velocity
+  against its Jacobians before applying the second-order form of the transform,
+  which is a change of coordinates only when the displacement row of `A` reads
+  `d(q)/dt = qdot` and the displacement row of `B` is zero. A pair that fails is
+  transformed as two first-order states, which is exact, and is reported in the new
+  `MBCResult.non_kinematic_pairs` field with a warning. AeroDyn writes the
+  continuous dynamic-wake states (`DBEMT_Mod = 3`) as such a pair although they are
+  two first-order filters in series. Before this fix their averaged model had
+  spurious unstable inflow modes: on the IEA 15-MW semi-submersible at 10 m/s, 28
+  eigenvalues with growth rates up to 0.036 1/s, while the periodic model of the
+  same linearization is stable. The corrected averaged eigenvalues equal the Floquet
+  exponents of the periodic model to 1e-5 1/s. Structural modes moved by less than
+  0.1 damping percentage points; linearizations without these states are unchanged.
+
 ## [0.1.3] - 2026-12-11
 
 ### Added

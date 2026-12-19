@@ -50,6 +50,10 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
+# Largest deviation from d(q)/dt = qdot accepted in the displacement row of a
+# second-order pair. Kinematic rows are exact to rounding in OpenFAST output.
+_KINEMATIC_ATOL = 1e-6
+
 _N_BLADES = 3
 _DERIV_MARKER = "First time derivative of"
 _DEG_PER_RAD = 180.0 / np.pi
@@ -212,6 +216,11 @@ class MBCResult:
     per_azimuth_input_operating_point : list of array or None
         Transformed input operating-point vectors at each azimuth, aligned with the
         input descriptions. These preserve deterministic periodic controls.
+    non_kinematic_pairs : list[str]
+        Displacement states that the linearization file labels as second order but
+        whose ``A`` row does not read ``d(q)/dt = qdot``; each was transformed with
+        its partner as a pair of first-order states. Empty when every labelled pair
+        is kinematic.
     """
 
     avg_a: npt.NDArray[np.float64] | None
@@ -241,6 +250,7 @@ class MBCResult:
     per_azimuth_d: list[npt.NDArray[np.float64]] | None = None
     per_azimuth_output_operating_point: list[npt.NDArray[np.float64]] | None = None
     per_azimuth_input_operating_point: list[npt.NDArray[np.float64]] | None = None
+    non_kinematic_pairs: list[str] = field(default_factory=list)
 
 
 def _sibling_members(
@@ -383,7 +393,9 @@ def mbc3_transform(
     _validate_consistent(files)
     _validate_sweep(files, rotor_speed_drift_rtol, wind_speed_drift_rtol)
 
-    layout = _StateLayout.from_table(reference.x)
+    layout, non_kinematic = _kinematic_layout(
+        files, _StateLayout.from_table(reference.x), reference.x
+    )
     triplets2 = _local_triplets(reference.x, layout.disp2)
     triplets1 = _local_triplets(reference.x, layout.first1)
     inp_triplets = find_blade_triplets(
@@ -408,7 +420,7 @@ def mbc3_transform(
 
     if n_blades != _N_BLADES:
         logger.info("No three-blade triplets found; averaging without MBC transform")
-        return _averaged_without_transform(
+        untransformed = _averaged_without_transform(
             files,
             layout,
             mean_rpm,
@@ -416,6 +428,8 @@ def mbc3_transform(
             azimuths_deg,
             retain_per_azimuth=retain_per_azimuth,
         )
+        untransformed.non_kinematic_pairs = non_kinematic
+        return untransformed
 
     _check_azimuth_coverage(azimuths_deg, mean_rpm)
 
@@ -503,6 +517,7 @@ def mbc3_transform(
         per_azimuth_d=per_azimuth_d,
         per_azimuth_output_operating_point=per_azimuth_output_operating_point,
         per_azimuth_input_operating_point=per_azimuth_input_operating_point,
+        non_kinematic_pairs=non_kinematic,
     )
 
 
@@ -590,6 +605,72 @@ class _StateLayout:
             )
             raise ValueError(msg)
         return cls(disp2=disp2, vel2=vel2, first1=first1)
+
+
+def _kinematic_layout(
+    files: Sequence[LinFile], layout: _StateLayout, table: OperatingPointTable
+) -> tuple[_StateLayout, list[str]]:
+    """Keep only the displacement/velocity pairs whose ``A`` rows are kinematic.
+
+    The second-order form of the multi-blade transform carries the blade-frame
+    velocity as ``qdot = T1 qdot_nr + Omega T2 q_nr`` and multiplies the result by
+    ``blkdiag(T1^-1)``. That is a change of coordinates only when the displacement
+    row of every Jacobian reads ``d(q)/dt = qdot``: a unit entry on the partner,
+    zeros elsewhere, and no input feed-through. A pair labelled second order whose
+    rows do not (for example two first-order filter states in series, labelled as
+    a value and its derivative) is transformed instead as two first-order states,
+    which is exact for any state. A blade triplet is moved as a unit, so its three
+    blades stay in the same block.
+
+    Parameters
+    ----------
+    files : Sequence[LinFile]
+        The azimuth sweep; every file's ``A`` (and ``B`` when present) is checked.
+    layout : _StateLayout
+        The pairing read from the state descriptions and derivative orders.
+    table : OperatingPointTable
+        The continuous-state table the layout indexes.
+
+    Returns
+    -------
+    tuple[_StateLayout, list[str]]
+        The layout with non-kinematic pairs moved to the first-order block, and the
+        descriptions of the displacement states that were moved.
+    """
+    n_pairs = layout.ndof2
+    if n_pairs == 0:
+        return layout, []
+    disp = np.asarray(layout.disp2, dtype=np.int_)
+    vel = np.asarray(layout.vel2, dtype=np.int_)
+    pair_rows = np.arange(n_pairs)
+    kinematic = np.ones(n_pairs, dtype=np.bool_)
+    for lf in files:
+        if lf.a is not None:
+            residual = np.array(lf.a[disp, :], dtype=np.float64)
+            residual[pair_rows, vel] -= 1.0
+            kinematic &= np.abs(residual).max(axis=1) <= _KINEMATIC_ATOL
+        if lf.b is not None and lf.b.shape[1] > 0:
+            kinematic &= np.abs(lf.b[disp, :]).max(axis=1) <= _KINEMATIC_ATOL
+    if kinematic.all():
+        return layout, []
+    for triplet in _local_triplets(table, layout.disp2):
+        members = list(triplet)
+        if not kinematic[members].all():
+            kinematic[members] = False
+    moved = np.flatnonzero(~kinematic)
+    kept = np.flatnonzero(kinematic)
+    demoted = [table.descriptions[int(i)] for i in disp[moved]]
+    logger.warning(
+        "%d state pair(s) labelled displacement/velocity do not satisfy "
+        "d(q)/dt = qdot in A (e.g. %r); they are transformed as first-order states",
+        moved.size,
+        demoted[0],
+    )
+    first1 = sorted([*layout.first1, *disp[moved].tolist(), *vel[moved].tolist()])
+    return (
+        _StateLayout(disp2=disp[kept].tolist(), vel2=vel[kept].tolist(), first1=first1),
+        demoted,
+    )
 
 
 def _local_triplets(

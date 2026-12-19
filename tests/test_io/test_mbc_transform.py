@@ -22,6 +22,8 @@ from vane.io.mbc_transform import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+    import numpy.typing as npt
+
     from tests.conftest import ChannelSpec, LinFileFactory
     from vane.io.lin_reader import LinFile
 
@@ -579,6 +581,8 @@ class TestMbc3Synthetic:
             ),
         ]
         a = np.arange(16.0).reshape(4, 4)
+        a[0] = [0.0, 1.0, 0.0, 0.0]  # kinematic displacement rows
+        a[2] = [0.0, 0.0, 0.0, 1.0]
         result = mbc3_transform([read_lin_file(make_lin_file(states=states, a=a))])
         assert result.performed_transformation is False
         # Native order is [disp_ED, vel_ED, disp_BD, vel_BD]; canonical groups
@@ -867,8 +871,7 @@ class TestStateLayoutMultiModule:
                 2,
             ),
         ]
-        n = len(states)
-        a = -np.eye(n)
+        a = _kinematic_a(len(states), [(0, 2), (1, 3), (4, 5)])
         result = mbc3_transform([read_lin_file(make_lin_file(states=states, a=a))])
         assert result.ndof2 == 3
         assert result.ndof1 == 0
@@ -905,7 +908,7 @@ class TestStateLayoutMultiModule:
             ),
             ("HD 1 RdtnPtfmS", False, 1),
         ]
-        a = -np.eye(len(states))
+        a = _kinematic_a(len(states), [(0, 3), (1, 4), (2, 5)])
         result = mbc3_transform([read_lin_file(make_lin_file(states=states, a=a))])
         assert result.ndof2 == 3
         assert result.ndof1 == 1
@@ -925,10 +928,131 @@ class TestStateLayoutMultiModule:
             ),
             ("XX First time derivative of an orphan quantity, m/s", False, 0),
         ]
-        a = -np.eye(len(states))
+        a = _kinematic_a(len(states), [(0, 1)])
         result = mbc3_transform([read_lin_file(make_lin_file(states=states, a=a))])
         assert result.ndof2 == 1
         assert result.ndof1 == 1
+
+
+def _kinematic_a(n: int, pairs: list[tuple[int, int]]) -> npt.NDArray[np.float64]:
+    """Return ``-I`` with each displacement row replaced by ``d(q)/dt = qdot``."""
+    a = -np.eye(n)
+    for disp, vel in pairs:
+        a[disp] = 0.0
+        a[disp, vel] = 1.0
+    return a
+
+
+def _filter_cascade_states() -> list[ChannelSpec]:
+    """Three blades of a two-filter cascade, labelled as a value and its derivative.
+
+    This is how OpenFAST labels the continuous dynamic-wake states: ``vind_1`` is an
+    intermediate filter velocity but is written as the time derivative of ``vind``.
+    """
+    vind: list[ChannelSpec] = [
+        (f"AD vind (axial) at blade {b}, node 1, m/s", True, 2) for b in (1, 2, 3)
+    ]
+    vind_1: list[ChannelSpec] = [
+        (
+            f"AD First time derivative of vind (axial) at blade {b}, node 1, m/s/s",
+            True,
+            2,
+        )
+        for b in (1, 2, 3)
+    ]
+    return [*vind, *vind_1]
+
+
+_TAU1 = 4.0
+_TAU2 = 1.5
+
+
+def _filter_cascade_a() -> npt.NDArray[np.float64]:
+    """Per blade, ``vind_1`` relaxes at ``1/tau1`` and drives ``vind`` at ``1/tau2``."""
+    a = np.zeros((6, 6))
+    for b in range(3):
+        a[b, b] = -1.0 / _TAU2
+        a[b, 3 + b] = 1.0 / _TAU2
+        a[3 + b, 3 + b] = -1.0 / _TAU1
+    return a
+
+
+class TestNonKinematicPairs:
+    """Pairs labelled displacement/velocity whose A rows are not kinematic."""
+
+    def _sweep(self, make_lin_file: LinFileFactory, omega: float) -> list[LinFile]:
+        return [
+            read_lin_file(
+                make_lin_file(
+                    states=_filter_cascade_states(),
+                    a=_filter_cascade_a(),
+                    rotor_speed=omega,
+                    azimuth=np.deg2rad(psi),
+                )
+            )
+            for psi in (0.0, 40.0, 80.0, 120.0, 160.0, 200.0, 240.0, 280.0, 320.0)
+        ]
+
+    def test_filter_cascade_is_transformed_as_first_order(
+        self, make_lin_file: LinFileFactory, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """The mislabelled pair is moved to the first-order block, with a warning."""
+        with caplog.at_level(logging.WARNING, logger="vane.io.mbc_transform"):
+            result = mbc3_transform(self._sweep(make_lin_file, omega=0.8))
+        assert (result.ndof2, result.ndof1) == (0, 6)
+        assert result.non_kinematic_pairs == [
+            f"AD vind (axial) at blade {b}, node 1, m/s" for b in (1, 2, 3)
+        ]
+        assert "d(q)/dt = qdot" in caplog.text
+
+    def test_averaged_model_keeps_the_rotating_frame_decay_rates(
+        self, make_lin_file: LinFileFactory
+    ) -> None:
+        """An isotropic rotor keeps its decay rates; cyclic modes only shift by Omega.
+
+        With the second-order form applied to these states the real parts move and
+        a stable cascade can turn unstable; the first-order form is exact.
+        """
+        omega = 0.8
+        result = mbc3_transform(self._sweep(make_lin_file, omega=omega))
+        assert result.avg_a is not None
+        eig = np.linalg.eigvals(result.avg_a)
+        np.testing.assert_allclose(
+            np.sort(eig.real),
+            np.sort([-1.0 / _TAU1] * 3 + [-1.0 / _TAU2] * 3),
+            atol=1e-10,
+        )
+        assert np.isclose(np.sort(np.abs(eig.imag))[-1], omega, atol=1e-10)
+
+    def test_kinematic_pairs_are_kept(self, make_lin_file: LinFileFactory) -> None:
+        """Pairs whose rows read d(q)/dt = qdot stay second order and are not listed."""
+        files = [_iso_file(make_lin_file, 1.0, d) for d in (0.0, 120.0, 240.0)]
+        result = mbc3_transform(files)
+        assert result.ndof2 > 0
+        assert result.non_kinematic_pairs == []
+
+    def test_input_feed_through_into_a_displacement_row_is_not_kinematic(
+        self, make_lin_file: LinFileFactory
+    ) -> None:
+        """A displacement row driven by an input is not d(q)/dt = qdot either."""
+        states: list[ChannelSpec] = [
+            ("ED Platform pitch tilt rotation DOF (DOF_P), rad", False, 2),
+            (
+                "ED First time derivative of Platform pitch tilt rotation DOF (DOF_P), "
+                "rad/s",
+                False,
+                2,
+            ),
+        ]
+        path = make_lin_file(
+            states=states,
+            inputs=[("ED Blade 1 pitch command, rad", False, 0)],
+            a=np.array([[0.0, 1.0], [-4.0, -0.2]]),
+            b=np.array([[0.5], [1.0]]),
+        )
+        result = mbc3_transform([read_lin_file(path)])
+        assert (result.ndof2, result.ndof1) == (0, 2)
+        assert len(result.non_kinematic_pairs) == 1
 
 
 def _iso_file(
