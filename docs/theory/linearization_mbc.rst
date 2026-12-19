@@ -203,6 +203,35 @@ system matrices: :math:`\mathbf A` as in :eq:`mbc-A`,
 outputs. The :math:`\dot{\mathbf L}` term comes only from differentiating the state and
 therefore appears only in the state equation.
 
+**When the second-order form applies.** The second block row of :math:`\mathbf L`
+carries the blade-frame velocity as
+:math:`\mathbf t\,\dot{\mathbf q}_{\mathrm{NR}} + \Omega\,\partial_\psi\mathbf t\,\mathbf q_{\mathrm{NR}}`.
+That is the velocity of :math:`\mathbf q` only if the state labelled
+:math:`\dot{\mathbf q}` really is the time derivative of :math:`\mathbf q`, which means
+the displacement rows of the Jacobians read
+
+.. math::
+   :label: kinematic
+
+   \mathbf A_{q,:} = [\,\mathbf 0\ \ \mathbf I\ \ \mathbf 0\,], \qquad
+   \mathbf B_{q,:} = \mathbf 0 .
+
+Under any other dynamics the matrix of :eq:`mbc-A` is not a change of coordinates and
+its eigenvalues differ from the Floquet exponents of the periodic system. The
+first-order form, :math:`\mathbf L = \mathrm{blkdiag}(\mathbf t, \mathbf t,
+\mathbf t_1)` with :math:`\dot{\mathbf L} = \Omega\,\partial_\psi\mathbf L`, is exact
+for any states. :func:`~vane.io.mbc3_transform` therefore tests :eq:`kinematic` for
+every labelled pair at every azimuth, to an absolute tolerance of :math:`10^{-6}`, and
+moves a pair that fails into the first-order block (a blade triplet moves as a unit).
+The moved displacement states are listed in ``MBCResult.non_kinematic_pairs`` and a
+warning is logged. Structural pairs from ElastoDyn and SubDyn pass the test. The
+continuous dynamic-wake states of AeroDyn (``DBEMT_Mod = 3``) do not: the intermediate
+induced velocity is written as the derivative of the induced velocity, but the model
+is two first-order filters in series. With the second-order form, the averaged model
+of the IEA 15-MW semi-submersible at 10 m/s had 28 unstable inflow eigenvalues while
+its periodic model was stable. With the first-order form, the averaged eigenvalues
+equal the Floquet exponents to :math:`10^{-5}` 1/s.
+
 The input and output operating-point vectors are transformed by the same input and
 output maps and averaged with the matrices. They are kept on
 :class:`vane.io.MBCResult` as ``input_operating_point`` and ``output_operating_point``.
