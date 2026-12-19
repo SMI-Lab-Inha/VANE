@@ -124,8 +124,10 @@ class WamitRadiation:
             Shape ``(n, 6, 6)``.
         """
         omega = self.frequencies[:, None, None]
-        return self.damping + 1j * omega * (
-            self.added_mass - self.added_mass_infinite[None, :, :]
+        return np.asarray(
+            self.damping
+            + 1j * omega * (self.added_mass - self.added_mass_infinite[None, :, :]),
+            dtype=np.complex128,
         )
 
 
