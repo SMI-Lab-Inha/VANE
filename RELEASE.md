@@ -121,6 +121,26 @@ Suggested topics: `wind-energy`, `wind-turbine`, `floating-offshore-wind`,
 `multi-blade-coordinate-transform`, `floquet`, `state-space`, `kalman-filter`,
 `digital-twin`, `python`.
 
+## Release record: 0.1.4
+
+0.1.4 checks every state pair labelled displacement/velocity against its Jacobians
+before the MBC transform and transforms a pair that fails as two first-order states,
+which removes spurious unstable inflow modes from averaged models built with the
+continuous dynamic-wake model (see the changelog). The checks of sections 2 and 3 were
+run on the release tree on 2026-12-19 on Windows 11 x64, in the environments listed
+for 0.1.0. The hosted workflow (Ubuntu with Python 3.10 to 3.13, macOS and Windows with
+Python 3.13) passed on the merged changes.
+
+| Check | Result |
+| --- | --- |
+| `ruff check src tests examples docs` | passed, no findings |
+| `ruff format --check src tests examples docs` | passed, 221 files formatted |
+| `mypy --strict src` | passed, no issues in 92 source files |
+| `pytest` | 3120 passed, 122 skipped; line coverage 95.15 % |
+| `sphinx-build -W --keep-going` | built with no warnings |
+| `python -m build` | wheel `vane-0.1.4-py3-none-any.whl` and sdist `vane-0.1.4.tar.gz` built |
+| Clean-environment install | `import vane` and `vane --version` report 0.1.4 |
+
 ## Release record: 0.1.3
 
 0.1.3 adds `remove_azimuth_state`, which removes the rotor-azimuth state from an MBC
