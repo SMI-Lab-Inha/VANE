@@ -50,6 +50,19 @@ not a comma) pair this way. A marker velocity whose displacement partner is pres
 is paired with it whatever derivative order the file records (SubDyn writes order 0
 for its rigid-body mode pairs).
 
+A pair is kept second order only if its Jacobians agree with the labels: the
+displacement row of ``A`` must read ``d(q)/dt = qdot`` (a unit entry on the partner,
+zeros elsewhere) and the displacement row of ``B`` must be zero, at every azimuth. The
+second-order form of the transform is a change of coordinates only under that
+condition. A labelled pair that fails it is transformed as two first-order states,
+which is exact for any state, and its displacement states are listed in
+``MBCResult.non_kinematic_pairs`` with a logged warning. The case that motivates the
+check is the continuous dynamic-wake model of AeroDyn (``DBEMT_Mod = 3``): its
+intermediate induced velocity ``vind_1`` is written as the ``First time derivative of``
+the induced velocity ``vind``, but the model is two first-order filters in series, and
+treating them as a displacement/velocity pair gives the averaged model spurious
+unstable inflow modes.
+
 Mode shapes are reported over the displacement and first-order states
 (``q2`` then ``q1``); the eigensolver drops the velocity rows from the full
 eigenvectors. Multi-blade coordinate annotations (``MBCResult.mbc_coordinates``, carried
