@@ -24,7 +24,7 @@ project_copyright = (
     "Inha University"
 )
 
-release = "0.1.3"
+release = "0.1.4"
 version = ".".join(release.split(".")[:2])
 
 # -- General configuration ---------------------------------------------------

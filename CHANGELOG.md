@@ -8,6 +8,8 @@ All notable changes to VANE are recorded in this file. The format follows
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-19
+
 ### Fixed
 
 - The MBC transform now checks each state pair labelled displacement/velocity
@@ -147,7 +149,8 @@ Initial public release.
   `examples/` (synthetic inputs, except the OpenFAST sweep), the theory, the API
   reference and contract, and the validation record.
 
-[Unreleased]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/SMI-Lab-Inha/VANE/compare/v0.1.0...v0.1.1
