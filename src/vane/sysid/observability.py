@@ -817,12 +817,9 @@ def _placement_gramian(
     if c is None:  # callers validate this; narrow the type for the row indexing below
         msg = "system has no C matrix"
         raise ValueError(msg)
-    r_block = (
-        None
-        if measurement_noise is None
-        else measurement_noise[np.ix_(list(rows), list(rows))]
-    )
-    information = _output_information(c[list(rows)], r_block)
+    idx = np.asarray(list(rows), dtype=np.intp)
+    r_block = None if measurement_noise is None else measurement_noise[np.ix_(idx, idx)]
+    information = _output_information(c[idx], r_block)
     return _gramian_from_information(system.a, information, system.dt, horizon)
 
 
